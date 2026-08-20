@@ -230,14 +230,25 @@
       if (daysBetween(t, cellDate) === 0) cell.classList.add("today");
       cell.innerHTML = `<span class="cal-daynum">${day}</span>`;
 
-      if (dayItems.length) {
+      if (dayItems.length === 1) {
+        // The common case: one event fills the whole cell with color.
+        const it = dayItems[0];
+        const meta = catMeta(it.category);
+        const box = document.createElement("div");
+        box.className = "cal-item cal-item-fill";
+        box.style.setProperty("--item-color", cssVar(meta.cssVar));
+        box.title = it.title;
+        box.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
+        cell.appendChild(box);
+      } else if (dayItems.length > 1) {
+        // Rare multi-event day: compact solid chips instead of full-box fills.
         const list = document.createElement("div");
         list.className = "cal-item-list";
         const shown = dayItems.slice(0, CAL_MAX_ITEMS_PER_DAY);
         for (const it of shown) {
           const meta = catMeta(it.category);
           const row = document.createElement("div");
-          row.className = "cal-item";
+          row.className = "cal-item cal-item-compact";
           row.style.setProperty("--item-color", cssVar(meta.cssVar));
           row.title = it.title;
           row.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
