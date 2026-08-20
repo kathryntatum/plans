@@ -185,11 +185,20 @@
   }
 
   // ---------- Calendar ----------
-  function renderCalendar() {
-    const grid = document.getElementById("calendar-grid");
-    const label = document.getElementById("cal-month-label");
-    label.textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
-    grid.innerHTML = "";
+  const CAL_MONTHS_SHOWN = 4;
+  const CAL_MAX_ITEMS_PER_DAY = 3;
+
+  function renderMiniMonth(container, year, month, items, t) {
+    const monthBox = document.createElement("div");
+    monthBox.className = "mini-month";
+
+    const label = document.createElement("div");
+    label.className = "mini-month-label";
+    label.textContent = `${MONTH_NAMES[month]} ${year}`;
+    monthBox.appendChild(label);
+
+    const grid = document.createElement("div");
+    grid.className = "calendar-grid";
 
     for (const d of DOW) {
       const cell = document.createElement("div");
@@ -198,11 +207,9 @@
       grid.appendChild(cell);
     }
 
-    const firstOfMonth = new Date(calYear, calMonth, 1);
+    const firstOfMonth = new Date(year, month, 1);
     const startOffset = firstOfMonth.getDay();
-    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    const items = allItems();
-    const t = today();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     for (let i = 0; i < startOffset; i++) {
       const cell = document.createElement("div");
@@ -211,7 +218,7 @@
     }
 
     for (let day = 1; day <= daysInMonth; day++) {
-      const cellDate = new Date(calYear, calMonth, day);
+      const cellDate = new Date(year, month, day);
       const dayItems = items.filter(it => {
         const s = parseDate(it.date);
         const e = it.endDate ? parseDate(it.endDate) : s;
@@ -224,23 +231,53 @@
       cell.innerHTML = `<span class="cal-daynum">${day}</span>`;
 
       if (dayItems.length) {
-        const dotRow = document.createElement("div");
-        dotRow.className = "cal-dot-row";
-        for (const it of dayItems) {
-          const dot = document.createElement("span");
-          dot.className = "cal-dot";
-          dot.style.setProperty("--dot-color", cssVar(catMeta(it.category).cssVar));
-          dot.title = it.title;
-          dotRow.appendChild(dot);
+        const list = document.createElement("div");
+        list.className = "cal-item-list";
+        const shown = dayItems.slice(0, CAL_MAX_ITEMS_PER_DAY);
+        for (const it of shown) {
+          const meta = catMeta(it.category);
+          const row = document.createElement("div");
+          row.className = "cal-item";
+          row.style.setProperty("--item-color", cssVar(meta.cssVar));
+          row.title = it.title;
+          row.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
+          list.appendChild(row);
         }
-        cell.appendChild(dotRow);
+        if (dayItems.length > shown.length) {
+          const more = document.createElement("div");
+          more.className = "cal-item-more";
+          more.textContent = `+${dayItems.length - shown.length} more`;
+          list.appendChild(more);
+        }
+        cell.appendChild(list);
       }
 
       cell.addEventListener("click", () => {
-        selectedDay = new Date(calYear, calMonth, day);
+        selectedDay = new Date(year, month, day);
         renderAgenda();
       });
       grid.appendChild(cell);
+    }
+
+    monthBox.appendChild(grid);
+    container.appendChild(monthBox);
+  }
+
+  function renderCalendar() {
+    const quad = document.getElementById("calendar-quad");
+    const label = document.getElementById("cal-month-label");
+    quad.innerHTML = "";
+
+    const items = allItems();
+    const t = today();
+
+    const lastMonth = calMonth + (CAL_MONTHS_SHOWN - 1);
+    const lastDate = new Date(calYear, lastMonth, 1);
+    label.textContent = `${MONTH_NAMES[calMonth]} ${calYear} – ${MONTH_NAMES[lastDate.getMonth()]} ${lastDate.getFullYear()}`;
+
+    for (let i = 0; i < CAL_MONTHS_SHOWN; i++) {
+      const d = new Date(calYear, calMonth + i, 1);
+      renderMiniMonth(quad, d.getFullYear(), d.getMonth(), items, t);
     }
   }
 
@@ -310,21 +347,18 @@
     renderMonthlyCounts();
   }
 
+  function shiftCalendar(delta) {
+    const d = new Date(calYear, calMonth + delta, 1);
+    calYear = d.getFullYear();
+    calMonth = d.getMonth();
+    selectedDay = null;
+    renderCalendar();
+    renderAgenda();
+  }
+
   function setupCalendarNav() {
-    document.getElementById("cal-prev").addEventListener("click", () => {
-      calMonth--;
-      if (calMonth < 0) { calMonth = 11; calYear--; }
-      selectedDay = null;
-      renderCalendar();
-      renderAgenda();
-    });
-    document.getElementById("cal-next").addEventListener("click", () => {
-      calMonth++;
-      if (calMonth > 11) { calMonth = 0; calYear++; }
-      selectedDay = null;
-      renderCalendar();
-      renderAgenda();
-    });
+    document.getElementById("cal-prev").addEventListener("click", () => shiftCalendar(-CAL_MONTHS_SHOWN));
+    document.getElementById("cal-next").addEventListener("click", () => shiftCalendar(CAL_MONTHS_SHOWN));
   }
 
   fetch("data/events.json")
