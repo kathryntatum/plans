@@ -3,11 +3,11 @@
   "use strict";
 
   const CATS = {
-    trip:      { label: "Trip",       emoji: "✈️", cssVar: "--cat-trip" },
-    concert:   { label: "Concert",    emoji: "🎵", cssVar: "--cat-concert" },
-    milestone: { label: "Milestone",  emoji: "🏠", cssVar: "--cat-milestone" },
-    task:      { label: "Prep task",  emoji: "📝", cssVar: "--cat-task" },
-    other:     { label: "Other",      emoji: "🎉", cssVar: "--cat-other" },
+    trip:      { label: "Trip",       emoji: "✈️", cssVar: "--cat-trip",      pastelVar: "--cat-trip-pastel" },
+    concert:   { label: "Concert",    emoji: "🎵", cssVar: "--cat-concert",   pastelVar: "--cat-concert-pastel" },
+    milestone: { label: "Milestone",  emoji: "🏠", cssVar: "--cat-milestone", pastelVar: "--cat-milestone-pastel" },
+    task:      { label: "Prep task",  emoji: "📝", cssVar: "--cat-task",      pastelVar: "--cat-task-pastel" },
+    other:     { label: "Other",      emoji: "🎉", cssVar: "--cat-other",     pastelVar: "--cat-other-pastel" },
   };
   const CUSTOM_KEY = "lookForwardTo.customEvents";
   const DONE_KEY = "lookForwardTo.done";
@@ -236,7 +236,7 @@
         const meta = catMeta(it.category);
         const box = document.createElement("div");
         box.className = "cal-item cal-item-fill";
-        box.style.setProperty("--item-color", cssVar(meta.cssVar));
+        box.style.setProperty("--item-color", cssVar(meta.pastelVar));
         box.title = it.title;
         box.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
         cell.appendChild(box);
@@ -249,7 +249,7 @@
           const meta = catMeta(it.category);
           const row = document.createElement("div");
           row.className = "cal-item cal-item-compact";
-          row.style.setProperty("--item-color", cssVar(meta.cssVar));
+          row.style.setProperty("--item-color", cssVar(meta.pastelVar));
           row.title = it.title;
           row.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
           list.appendChild(row);

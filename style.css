@@ -14,6 +14,13 @@
   --cat-task:       #898781;
   --cat-other:      #1baf7a;
 
+  --cat-trip-pastel:      #cfe3fb;
+  --cat-concert-pastel:   #e1d7f7;
+  --cat-milestone-pastel: #fbdbe9;
+  --cat-task-pastel:      #e7e5df;
+  --cat-other-pastel:     #d3f2df;
+  --pastel-text:          #2b2a26;
+
   --today-ring:     #eda100;
   --danger:         #e34948;
 }
@@ -249,10 +256,16 @@ main {
 .calendar-quad {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2rem 2.5rem;
+  gap: 1.5rem 2rem;
 }
 @media (max-width: 1100px) {
   .calendar-quad { grid-template-columns: 1fr; }
+}
+.mini-month {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.1rem 1.1rem;
+  background: var(--surface-1);
 }
 .mini-month-label {
   font-weight: 600;
@@ -299,8 +312,8 @@ main {
 .cal-item {
   display: flex;
   min-width: 0;
-  background: var(--item-color, var(--cat-other));
-  color: #fff;
+  background: var(--item-color, var(--cat-other-pastel));
+  color: var(--pastel-text);
   border-radius: 6px;
   overflow: hidden;
 }
