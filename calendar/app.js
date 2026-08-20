@@ -1,0 +1,345 @@
+/* Look Forward To — vanilla JS, no dependencies. */
+(function () {
+  "use strict";
+
+  const CATS = {
+    trip:      { label: "Trip",       emoji: "✈️", cssVar: "--cat-trip" },
+    concert:   { label: "Concert",    emoji: "🎵", cssVar: "--cat-concert" },
+    milestone: { label: "Milestone",  emoji: "🏠", cssVar: "--cat-milestone" },
+    task:      { label: "Prep task",  emoji: "📝", cssVar: "--cat-task" },
+    other:     { label: "Other",      emoji: "🎉", cssVar: "--cat-other" },
+  };
+  const CUSTOM_KEY = "lookForwardTo.customEvents";
+  const DONE_KEY = "lookForwardTo.done";
+  const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const DOW = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+
+  function parseDate(s) { return new Date(s + "T00:00:00"); }
+  function startOfDay(d) { const c = new Date(d); c.setHours(0,0,0,0); return c; }
+  function today() { return startOfDay(new Date()); }
+  function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
+  function fmtDate(s) {
+    return parseDate(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+  function catMeta(cat) { return CATS[cat] || CATS.other; }
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function loadCustom() {
+    try { return JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+  function saveCustom(list) { localStorage.setItem(CUSTOM_KEY, JSON.stringify(list)); }
+
+  function loadDone() {
+    try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveDone(map) { localStorage.setItem(DONE_KEY, JSON.stringify(map)); }
+
+  let seedEvents = [];
+  let customEvents = loadCustom();
+  let doneMap = loadDone();
+  let calMonth = today().getMonth();
+  let calYear = today().getFullYear();
+  let selectedDay = null;
+
+  function allTopLevelEvents() {
+    return [...seedEvents, ...customEvents];
+  }
+
+  // Flatten every event and task into one list of dated items for the calendar / agenda.
+  function allItems() {
+    const items = [];
+    for (const ev of allTopLevelEvents()) {
+      items.push({ id: ev.id, title: ev.title, date: ev.date, endDate: ev.endDate, category: ev.category, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom });
+      for (const t of (ev.tasks || [])) {
+        items.push({ id: t.id, title: t.title, date: t.date, category: "task", fun: false, isTask: true, parentTitle: ev.title, parentId: ev.id });
+      }
+    }
+    return items;
+  }
+
+  function isDone(id) { return !!doneMap[id]; }
+  function toggleDone(id) {
+    doneMap[id] = !doneMap[id];
+    saveDone(doneMap);
+    render();
+  }
+
+  // ---------- Countdown cards ----------
+  function renderCountdowns() {
+    const grid = document.getElementById("countdown-grid");
+    const emptyMsg = document.getElementById("countdown-empty");
+    grid.innerHTML = "";
+
+    const t = today();
+    const upcoming = allTopLevelEvents()
+      .map(ev => {
+        const start = parseDate(ev.date);
+        const end = ev.endDate ? parseDate(ev.endDate) : start;
+        return { ev, start, end };
+      })
+      .filter(({ end }) => end >= t)
+      .sort((a, b) => a.start - b.start);
+
+    if (upcoming.length === 0) {
+      emptyMsg.hidden = false;
+      return;
+    }
+    emptyMsg.hidden = true;
+
+    for (const { ev, start, end } of upcoming) {
+      const meta = catMeta(ev.category);
+      const card = document.createElement("div");
+      card.className = "countdown-card";
+      card.style.setProperty("--cat-color", cssVar(meta.cssVar));
+
+      let bigNumber, bigLabel;
+      const untilStart = daysBetween(t, start);
+      if (ev.endDate && t >= start && t <= end) {
+        const dayNum = daysBetween(start, t) + 1;
+        const totalDays = daysBetween(start, end) + 1;
+        bigNumber = "Now";
+        bigLabel = `Day ${dayNum} of ${totalDays}`;
+      } else if (untilStart === 0) {
+        bigNumber = "Today!";
+        bigLabel = "";
+      } else {
+        bigNumber = untilStart;
+        bigLabel = untilStart === 1 ? "day to go" : "days to go";
+      }
+
+      const dateLabel = ev.endDate ? `${fmtDate(ev.date)} – ${fmtDate(ev.endDate)}` : fmtDate(ev.date);
+
+      card.innerHTML = `
+        <div class="cc-cat">${meta.emoji} ${meta.label}${ev.fun ? "" : " · chore"}</div>
+        <div class="cc-title">${escapeHtml(ev.title)}</div>
+        <div class="cc-days">${bigNumber}</div>
+        <div class="cc-days-label">${bigLabel}</div>
+        <div class="cc-date">${dateLabel}</div>
+        ${ev.notes ? `<div class="cc-notes">${escapeHtml(ev.notes)}</div>` : ""}
+      `;
+
+      const tasks = ev.tasks || [];
+      if (tasks.length) {
+        const wrap = document.createElement("div");
+        wrap.className = "cc-tasks";
+        for (const task of tasks) {
+          const td = daysBetween(t, parseDate(task.date));
+          const done = isDone(task.id);
+          const row = document.createElement("label");
+          row.className = "cc-task" + (done ? " done" : "");
+          const dayText = done ? "done" : td === 0 ? "today" : td > 0 ? `in ${td}d` : `${-td}d ago`;
+          row.innerHTML = `<input type="checkbox" ${done ? "checked" : ""}> ${escapeHtml(task.title)} <span class="cc-task-days">(${dayText})</span>`;
+          row.querySelector("input").addEventListener("change", () => toggleDone(task.id));
+          wrap.appendChild(row);
+        }
+        card.appendChild(wrap);
+      }
+
+      grid.appendChild(card);
+    }
+  }
+
+  // ---------- Add form ----------
+  function renderCustomList() {
+    const wrap = document.getElementById("custom-list");
+    wrap.innerHTML = "";
+    customEvents.forEach((ev, i) => {
+      const meta = catMeta(ev.category);
+      const row = document.createElement("div");
+      row.className = "custom-item";
+      row.innerHTML = `<span>${meta.emoji} ${escapeHtml(ev.title)} — ${fmtDate(ev.date)}</span>`;
+      const del = document.createElement("button");
+      del.textContent = "Remove";
+      del.addEventListener("click", () => {
+        customEvents.splice(i, 1);
+        saveCustom(customEvents);
+        render();
+      });
+      row.appendChild(del);
+      wrap.appendChild(row);
+    });
+  }
+
+  function setupForm() {
+    const form = document.getElementById("add-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("f-title").value.trim();
+      const date = document.getElementById("f-date").value;
+      const category = document.getElementById("f-category").value;
+      const fun = document.getElementById("f-fun").checked;
+      const notes = document.getElementById("f-notes").value.trim();
+      if (!title || !date) return;
+
+      customEvents.push({
+        id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        title, date, category, fun, notes, custom: true, tasks: [],
+      });
+      saveCustom(customEvents);
+      form.reset();
+      document.getElementById("f-fun").checked = true;
+      render();
+    });
+  }
+
+  // ---------- Calendar ----------
+  function renderCalendar() {
+    const grid = document.getElementById("calendar-grid");
+    const label = document.getElementById("cal-month-label");
+    label.textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
+    grid.innerHTML = "";
+
+    for (const d of DOW) {
+      const cell = document.createElement("div");
+      cell.className = "cal-dow";
+      cell.textContent = d;
+      grid.appendChild(cell);
+    }
+
+    const firstOfMonth = new Date(calYear, calMonth, 1);
+    const startOffset = firstOfMonth.getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const items = allItems();
+    const t = today();
+
+    for (let i = 0; i < startOffset; i++) {
+      const cell = document.createElement("div");
+      cell.className = "cal-day empty";
+      grid.appendChild(cell);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const cellDate = new Date(calYear, calMonth, day);
+      const dayItems = items.filter(it => {
+        const s = parseDate(it.date);
+        const e = it.endDate ? parseDate(it.endDate) : s;
+        return cellDate >= s && cellDate <= e;
+      });
+
+      const cell = document.createElement("div");
+      cell.className = "cal-day";
+      if (daysBetween(t, cellDate) === 0) cell.classList.add("today");
+      cell.innerHTML = `<span class="cal-daynum">${day}</span>`;
+
+      if (dayItems.length) {
+        const dotRow = document.createElement("div");
+        dotRow.className = "cal-dot-row";
+        for (const it of dayItems) {
+          const dot = document.createElement("span");
+          dot.className = "cal-dot";
+          dot.style.setProperty("--dot-color", cssVar(catMeta(it.category).cssVar));
+          dot.title = it.title;
+          dotRow.appendChild(dot);
+        }
+        cell.appendChild(dotRow);
+      }
+
+      cell.addEventListener("click", () => {
+        selectedDay = new Date(calYear, calMonth, day);
+        renderAgenda();
+      });
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderAgenda() {
+    const box = document.getElementById("day-agenda");
+    if (!selectedDay) { box.hidden = true; return; }
+    const items = allItems().filter(it => {
+      const s = parseDate(it.date);
+      const e = it.endDate ? parseDate(it.endDate) : s;
+      return selectedDay >= s && selectedDay <= e;
+    });
+    box.hidden = false;
+    const heading = selectedDay.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    if (items.length === 0) {
+      box.innerHTML = `<h3>${heading}</h3><p class="empty-msg">Nothing scheduled.</p>`;
+      return;
+    }
+    const rows = items.map(it => {
+      const meta = catMeta(it.category);
+      const sub = it.isTask ? ` <span style="color:var(--text-muted)">(prep for ${escapeHtml(it.parentTitle)})</span>` : "";
+      return `<div class="day-agenda-item">${meta.emoji} <strong>${escapeHtml(it.title)}</strong>${sub}</div>`;
+    }).join("");
+    box.innerHTML = `<h3>${heading}</h3>${rows}`;
+  }
+
+  // ---------- Monthly fun counts ----------
+  function renderMonthlyCounts() {
+    const wrap = document.getElementById("monthly-counts");
+    wrap.innerHTML = "";
+    const t = today();
+    const months = [];
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(t.getFullYear(), t.getMonth() + i, 1);
+      months.push({ year: d.getFullYear(), month: d.getMonth(), count: 0 });
+    }
+    for (const ev of allTopLevelEvents()) {
+      if (!ev.fun) continue;
+      const d = parseDate(ev.date);
+      const m = months.find(mo => mo.year === d.getFullYear() && mo.month === d.getMonth());
+      if (m) m.count++;
+    }
+    const max = Math.max(1, ...months.map(m => m.count));
+    for (const m of months) {
+      const row = document.createElement("div");
+      row.className = "monthly-row";
+      const pct = Math.round((m.count / max) * 100);
+      row.innerHTML = `
+        <span>${MONTH_NAMES[m.month]} ${m.year}</span>
+        <span class="monthly-bar-track"><span class="monthly-bar-fill" style="width:${pct}%"></span></span>
+        <span class="monthly-n">${m.count}</span>
+      `;
+      wrap.appendChild(row);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  function render() {
+    renderCountdowns();
+    renderCustomList();
+    renderCalendar();
+    renderAgenda();
+    renderMonthlyCounts();
+  }
+
+  function setupCalendarNav() {
+    document.getElementById("cal-prev").addEventListener("click", () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      selectedDay = null;
+      renderCalendar();
+      renderAgenda();
+    });
+    document.getElementById("cal-next").addEventListener("click", () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      selectedDay = null;
+      renderCalendar();
+      renderAgenda();
+    });
+  }
+
+  fetch("data/events.json")
+    .then(r => r.json())
+    .then(data => {
+      seedEvents = data.events || [];
+      setupForm();
+      setupCalendarNav();
+      render();
+    })
+    .catch(err => {
+      console.error("Failed to load events.json", err);
+      seedEvents = [];
+      setupForm();
+      setupCalendarNav();
+      render();
+    });
+})();

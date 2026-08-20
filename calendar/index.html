@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Look Forward To</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>Look Forward To 🎉</h1>
+    <p class="subtitle">Trips, concerts, milestones — and how many days until each one.</p>
+  </header>
+
+  <main>
+    <section class="panel" id="countdowns-section">
+      <h2>Coming up</h2>
+      <div id="countdown-grid" class="countdown-grid"></div>
+      <p id="countdown-empty" class="empty-msg" hidden>Nothing on the calendar yet — add something below.</p>
+    </section>
+
+    <section class="panel" id="add-section">
+      <h2>Add something to look forward to</h2>
+      <form id="add-form" class="add-form">
+        <div class="field">
+          <label for="f-title">What</label>
+          <input id="f-title" type="text" placeholder="e.g. Weekend camping trip" required>
+        </div>
+        <div class="field">
+          <label for="f-date">When</label>
+          <input id="f-date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="f-category">Type</label>
+          <select id="f-category">
+            <option value="trip">✈️ Trip</option>
+            <option value="concert">🎵 Concert</option>
+            <option value="milestone">🏠 Milestone</option>
+            <option value="task">📝 Prep task</option>
+            <option value="other">🎉 Other</option>
+          </select>
+        </div>
+        <div class="field field-checkbox">
+          <label><input id="f-fun" type="checkbox" checked> Counts as a fun thing</label>
+        </div>
+        <div class="field field-wide">
+          <label for="f-notes">Notes</label>
+          <input id="f-notes" type="text" placeholder="optional">
+        </div>
+        <button type="submit">Add to calendar</button>
+      </form>
+      <div id="custom-list" class="custom-list"></div>
+    </section>
+
+    <section class="panel" id="calendar-section">
+      <h2>Calendar</h2>
+      <div class="calendar-nav">
+        <button id="cal-prev" aria-label="Previous month">&larr;</button>
+        <span id="cal-month-label"></span>
+        <button id="cal-next" aria-label="Next month">&rarr;</button>
+      </div>
+      <div id="calendar-grid" class="calendar-grid"></div>
+      <div id="day-agenda" class="day-agenda" hidden></div>
+    </section>
+
+    <section class="panel" id="monthly-section">
+      <h2>Fun things by month</h2>
+      <div id="monthly-counts" class="monthly-counts"></div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <p>Data lives in <code>data/events.json</code>. Anything added through the form is saved in this browser only — copy it into the JSON file to keep it for good.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
