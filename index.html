@@ -13,10 +13,15 @@
   </header>
 
   <main>
-    <section class="panel" id="countdowns-section">
-      <h2>Coming up</h2>
-      <div id="countdown-grid" class="countdown-grid"></div>
-      <p id="countdown-empty" class="empty-msg" hidden>Nothing on the calendar yet — add something below.</p>
+    <section class="panel" id="calendar-section">
+      <h2>Calendar</h2>
+      <div class="calendar-nav">
+        <button id="cal-prev" aria-label="Previous 4 months">&larr;</button>
+        <span id="cal-month-label"></span>
+        <button id="cal-next" aria-label="Next 4 months">&rarr;</button>
+      </div>
+      <div id="calendar-quad" class="calendar-quad"></div>
+      <div id="day-agenda" class="day-agenda" hidden></div>
     </section>
 
     <section class="panel" id="add-section">
@@ -52,15 +57,10 @@
       <div id="custom-list" class="custom-list"></div>
     </section>
 
-    <section class="panel" id="calendar-section">
-      <h2>Calendar</h2>
-      <div class="calendar-nav">
-        <button id="cal-prev" aria-label="Previous 4 months">&larr;</button>
-        <span id="cal-month-label"></span>
-        <button id="cal-next" aria-label="Next 4 months">&rarr;</button>
-      </div>
-      <div id="calendar-quad" class="calendar-quad"></div>
-      <div id="day-agenda" class="day-agenda" hidden></div>
+    <section class="panel" id="countdowns-section">
+      <h2>Days until X</h2>
+      <div id="countdown-grid" class="countdown-grid"></div>
+      <p id="countdown-empty" class="empty-msg" hidden>Nothing on the calendar yet — add something above.</p>
     </section>
 
     <section class="panel" id="monthly-section">

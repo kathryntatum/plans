@@ -186,7 +186,7 @@
 
   // ---------- Calendar ----------
   const CAL_MONTHS_SHOWN = 4;
-  const CAL_MAX_ITEMS_PER_DAY = 3;
+  const CAL_MAX_ITEMS_PER_DAY = 4;
 
   function renderMiniMonth(container, year, month, items, t) {
     const monthBox = document.createElement("div");
