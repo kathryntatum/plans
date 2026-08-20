@@ -4,6 +4,9 @@ Plans and things to look forward to.
 
 ## Calendar
 
+Live at https://kathryntatum.github.io/plans/ (deployed automatically from
+`calendar/` on every push to `main` via GitHub Actions).
+
 `calendar/` is a static, dependency-free web app for tracking upcoming
 events (trips, concerts, milestones like moving) with a countdown to each
 one, a calendar view, and a count of how many fun things are coming up each
