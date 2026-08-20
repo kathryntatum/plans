@@ -83,7 +83,7 @@ body {
 }
 
 main {
-  max-width: 920px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 0 1.5rem 3rem;
   display: flex;
@@ -247,62 +247,62 @@ main {
 .calendar-quad {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.25rem 1.5rem;
+  gap: 1.5rem 2rem;
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .calendar-quad { grid-template-columns: 1fr; }
 }
 .mini-month-label {
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   text-align: center;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
 }
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
+  gap: 5px;
 }
 .cal-dow {
   text-align: center;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
-  padding-bottom: 0.2rem;
+  padding-bottom: 0.3rem;
 }
 .cal-day {
-  min-height: 58px;
+  min-height: 72px;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 0.2rem;
+  border-radius: 6px;
+  padding: 0.3rem;
   font-size: 0.75rem;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.15rem;
   overflow: hidden;
 }
 .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
 .cal-day.today { box-shadow: inset 0 0 0 2px var(--today-ring); }
-.cal-day .cal-daynum { color: var(--text-muted); font-size: 0.65rem; }
+.cal-day .cal-daynum { color: var(--text-muted); font-size: 0.72rem; }
 .cal-item-list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 .cal-item {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  font-size: 0.58rem;
-  line-height: 1.2;
+  font-size: 0.68rem;
+  line-height: 1.25;
   background: color-mix(in srgb, var(--item-color, var(--cat-other)) 16%, transparent);
-  border-radius: 3px;
-  padding: 0 2px;
+  border-radius: 4px;
+  padding: 1px 3px;
 }
-.cal-item-emoji { flex: none; font-size: 0.62rem; }
+.cal-item-emoji { flex: none; font-size: 0.72rem; }
 .cal-item-text {
   min-width: 0;
   overflow: hidden;
@@ -310,9 +310,9 @@ main {
   white-space: nowrap;
 }
 .cal-item-more {
-  font-size: 0.55rem;
+  font-size: 0.62rem;
   color: var(--text-muted);
-  padding: 0 2px;
+  padding: 0 3px;
 }
 .day-agenda {
   margin-top: 1rem;
