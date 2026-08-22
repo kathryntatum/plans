@@ -275,9 +275,11 @@
   }
 
   function renderCalendar() {
-    const quad = document.getElementById("calendar-quad");
+    const quadTop = document.getElementById("calendar-quad-top");
+    const quadBottom = document.getElementById("calendar-quad-bottom");
     const label = document.getElementById("cal-month-label");
-    quad.innerHTML = "";
+    quadTop.innerHTML = "";
+    quadBottom.innerHTML = "";
 
     const items = allItems();
     const t = today();
@@ -286,9 +288,10 @@
     const lastDate = new Date(calYear, lastMonth, 1);
     label.textContent = `${MONTH_NAMES[calMonth]} ${calYear} – ${MONTH_NAMES[lastDate.getMonth()]} ${lastDate.getFullYear()}`;
 
+    const half = CAL_MONTHS_SHOWN / 2;
     for (let i = 0; i < CAL_MONTHS_SHOWN; i++) {
       const d = new Date(calYear, calMonth + i, 1);
-      renderMiniMonth(quad, d.getFullYear(), d.getMonth(), items, t);
+      renderMiniMonth(i < half ? quadTop : quadBottom, d.getFullYear(), d.getMonth(), items, t);
     }
   }
 
