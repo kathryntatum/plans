@@ -92,7 +92,7 @@
       const meta = catMeta(ev.category);
       const card = document.createElement("div");
       card.className = "countdown-card";
-      card.style.setProperty("--cat-color", cssVar(meta.cssVar));
+      card.style.setProperty("--cat-color", cssVar(meta.pastelVar));
 
       let bigNumber, bigLabel;
       const untilStart = daysBetween(t, start);
