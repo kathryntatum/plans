@@ -73,7 +73,7 @@
   function allItems() {
     const items = [];
     for (const ev of allTopLevelEvents()) {
-      items.push({ id: ev.id, title: ev.title, date: ev.date, endDate: ev.endDate, category: ev.category, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id) });
+      items.push({ id: ev.id, title: ev.title, date: ev.date, endDate: ev.endDate, category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id) });
       for (const t of (ev.tasks || [])) {
         items.push({ id: t.id, title: t.title, date: t.date, category: "task", fun: false, isTask: true, parentTitle: ev.title, parentId: ev.id, color: cssVar(CATS.task.pastelVar) });
       }
@@ -134,7 +134,7 @@
       const dateLabel = ev.endDate ? `${fmtDate(ev.date)} – ${fmtDate(ev.endDate)}` : fmtDate(ev.date);
 
       card.innerHTML = `
-        <div class="cc-cat">${meta.emoji} ${meta.label}${ev.fun ? "" : " · chore"}</div>
+        <div class="cc-cat">${ev.emoji || meta.emoji} ${meta.label}${ev.fun ? "" : " · chore"}</div>
         <div class="cc-title">${escapeHtml(ev.title)}</div>
         <div class="cc-days">${bigNumber}</div>
         <div class="cc-days-label">${bigLabel}</div>
@@ -171,7 +171,7 @@
       const meta = catMeta(ev.category);
       const row = document.createElement("div");
       row.className = "custom-item";
-      row.innerHTML = `<span>${meta.emoji} ${escapeHtml(ev.title)} — ${fmtDate(ev.date)}</span>`;
+      row.innerHTML = `<span>${ev.emoji || meta.emoji} ${escapeHtml(ev.title)} — ${fmtDate(ev.date)}</span>`;
       const del = document.createElement("button");
       del.textContent = "Remove";
       del.addEventListener("click", () => {
@@ -260,7 +260,7 @@
         box.className = "cal-item cal-item-fill";
         box.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
         box.title = it.title;
-        box.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
+        box.innerHTML = `<span class="cal-item-emoji">${it.emoji || meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
         cell.appendChild(box);
       } else if (dayItems.length > 1) {
         // Rare multi-event day: compact solid chips instead of full-box fills.
@@ -273,7 +273,7 @@
           row.className = "cal-item cal-item-compact";
           row.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
           row.title = it.title;
-          row.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
+          row.innerHTML = `<span class="cal-item-emoji">${it.emoji || meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
           list.appendChild(row);
         }
         if (dayItems.length > shown.length) {
@@ -334,7 +334,7 @@
     const rows = items.map(it => {
       const meta = catMeta(it.category);
       const sub = it.isTask ? ` <span style="color:var(--text-muted)">(prep for ${escapeHtml(it.parentTitle)})</span>` : "";
-      return `<div class="day-agenda-item">${meta.emoji} <strong>${escapeHtml(it.title)}</strong>${sub}</div>`;
+      return `<div class="day-agenda-item">${it.emoji || meta.emoji} <strong>${escapeHtml(it.title)}</strong>${sub}</div>`;
     }).join("");
     box.innerHTML = `<h3>${heading}</h3>${rows}`;
   }
@@ -392,9 +392,18 @@
     renderAgenda();
   }
 
+  function goToToday() {
+    calMonth = today().getMonth();
+    calYear = today().getFullYear();
+    selectedDay = null;
+    renderCalendar();
+    renderAgenda();
+  }
+
   function setupCalendarNav() {
     document.getElementById("cal-prev").addEventListener("click", () => shiftCalendar(-CAL_MONTHS_SHOWN));
     document.getElementById("cal-next").addEventListener("click", () => shiftCalendar(CAL_MONTHS_SHOWN));
+    document.getElementById("cal-today").addEventListener("click", goToToday);
   }
 
   fetch("data/events.json")

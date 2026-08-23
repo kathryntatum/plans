@@ -254,6 +254,13 @@ main {
   color: var(--text-primary);
   font-size: 1.1rem;
 }
+.cal-today-btn {
+  width: auto !important;
+  height: 2.2rem !important;
+  padding: 0 0.9rem;
+  font-size: 0.85rem !important;
+  font-weight: 600;
+}
 .calendar-quad {
   display: grid;
   grid-template-columns: 1fr 1fr;
