@@ -1,72 +1,123 @@
 {
   "events": [
     {
-      "id": "portland-trip",
-      "title": "Weekend trip to Portland",
-      "date": "2026-09-05",
-      "endDate": "2026-09-08",
-      "category": "trip",
+      "id": "kellys-dinner",
+      "title": "Dinner w the Kellys",
+      "date": "2026-08-28",
+      "category": "other",
       "fun": true,
-      "notes": "Flight lands Fri evening, back Mon.",
-      "tasks": [
-        { "id": "portland-trip-pack", "title": "Pack bags", "date": "2026-09-04", "done": false },
-        { "id": "portland-trip-checkin", "title": "Check in for flight", "date": "2026-09-04", "done": false }
-      ]
+      "notes": "",
+      "tasks": []
     },
     {
-      "id": "bridgers-concert",
-      "title": "Phoebe Bridgers concert",
-      "date": "2026-09-20",
+      "id": "kaeli-bday",
+      "title": "Kaeli's birthday",
+      "date": "2026-08-29",
+      "category": "other",
+      "fun": true,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "leya-bday-montauk",
+      "title": "Leya's birthday in Montauk",
+      "date": "2026-09-04",
+      "endDate": "2026-09-06",
+      "category": "trip",
+      "fun": true,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "broadway-aunt-donna",
+      "title": "Broadway show w Aunt Donna",
+      "date": "2026-09-08",
       "category": "concert",
       "fun": true,
-      "notes": "Doors at 7, floor seats.",
-      "tasks": [
-        { "id": "bridgers-concert-outfit", "title": "Pick an outfit", "date": "2026-09-19", "done": false }
-      ]
+      "notes": "",
+      "tasks": []
     },
     {
-      "id": "move-out",
-      "title": "Move out of apartment",
-      "date": "2026-10-15",
-      "category": "milestone",
-      "fun": false,
-      "notes": "Lease ends, movers booked for 9am.",
-      "tasks": [
-        { "id": "move-out-start-packing", "title": "Start packing", "date": "2026-09-15", "done": false },
-        { "id": "move-out-book-movers", "title": "Book movers", "date": "2026-09-20", "done": false },
-        { "id": "move-out-change-address", "title": "Change address / set up utilities", "date": "2026-10-08", "done": false },
-        { "id": "move-out-final-clean", "title": "Final clean & walkthrough", "date": "2026-10-14", "done": false }
-      ]
-    },
-    {
-      "id": "friends-wedding",
-      "title": "Friend's wedding",
-      "date": "2026-11-07",
-      "category": "milestone",
+      "id": "creator-economy-event",
+      "title": "Creator economy event",
+      "date": "2026-09-09",
+      "category": "other",
       "fun": true,
-      "notes": "Out of town, block off the whole weekend.",
-      "tasks": [
-        { "id": "friends-wedding-gift", "title": "Buy gift off registry", "date": "2026-10-24", "done": false },
-        { "id": "friends-wedding-outfit", "title": "Get outfit ready", "date": "2026-10-31", "done": false }
-      ]
+      "notes": "",
+      "tasks": []
     },
     {
-      "id": "thanksgiving-trip",
-      "title": "Thanksgiving trip home",
-      "date": "2026-11-26",
-      "endDate": "2026-11-30",
+      "id": "concert-ally",
+      "title": "Concert w Ally",
+      "date": "2026-09-30",
+      "category": "concert",
+      "fun": true,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "stroked-beach-house-concert",
+      "title": "Solo concert: Stroked & Beach House",
+      "date": "2026-10-02",
+      "category": "concert",
+      "fun": true,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "scotland-spain-trip",
+      "title": "Scotland & Spain trip!",
+      "date": "2026-10-14",
+      "endDate": "2026-10-25",
       "category": "trip",
       "fun": true,
-      "notes": "Driving up Wednesday night.",
-      "tasks": [
-        { "id": "thanksgiving-trip-book", "title": "Book time off work", "date": "2026-10-15", "done": false }
-      ]
+      "notes": "",
+      "tasks": []
     },
     {
-      "id": "nye-party",
-      "title": "New Year's Eve party",
-      "date": "2026-12-31",
+      "id": "halloweekend",
+      "title": "Halloweekend",
+      "date": "2026-10-30",
+      "endDate": "2026-11-01",
       "category": "other",
+      "fun": true,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "thanksgiving-home",
+      "title": "Home for Thanksgiving",
+      "date": "2026-11-24",
+      "endDate": "2026-12-01",
+      "category": "trip",
+      "fun": true,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "sarasota-xmas",
+      "title": "Sarasota for Christmas",
+      "date": "2026-12-21",
+      "endDate": "2026-12-30",
+      "category": "trip",
+      "fun": true,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "decide-living",
+      "title": "Decide where I'm living",
+      "date": "2027-01-30",
+      "category": "milestone",
+      "fun": false,
+      "notes": "",
+      "tasks": []
+    },
+    {
+      "id": "move-studio",
+      "title": "Move into my studio!",
+      "date": "2027-02-28",
+      "category": "milestone",
       "fun": true,
       "notes": "",
       "tasks": []
