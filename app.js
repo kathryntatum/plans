@@ -28,12 +28,20 @@
   const CUSTOM_KEY = "lookForwardTo.customEvents";
   const DONE_KEY = "lookForwardTo.done";
   const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const DOW = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+  const DOW = ["Mo","Tu","We","Th","Fr","Sa","Su"];
 
   function parseDate(s) { return new Date(s + "T00:00:00"); }
   function startOfDay(d) { const c = new Date(d); c.setHours(0,0,0,0); return c; }
   function today() { return startOfDay(new Date()); }
   function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
+  function weeksBreakdown(days) {
+    if (days < 7) return "";
+    const weeks = Math.floor(days / 7);
+    const rest = days % 7;
+    let text = `${weeks} week${weeks === 1 ? "" : "s"}`;
+    if (rest > 0) text += `, ${rest} day${rest === 1 ? "" : "s"}`;
+    return ` (${text})`;
+  }
   function fmtDate(s) {
     return parseDate(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   }
@@ -128,7 +136,7 @@
         bigLabel = "";
       } else {
         bigNumber = untilStart;
-        bigLabel = untilStart === 1 ? "day to go" : "days to go";
+        bigLabel = (untilStart === 1 ? "day to go" : "days to go") + weeksBreakdown(untilStart);
       }
 
       const dateLabel = ev.endDate ? `${fmtDate(ev.date)} – ${fmtDate(ev.endDate)}` : fmtDate(ev.date);
@@ -230,7 +238,7 @@
     }
 
     const firstOfMonth = new Date(year, month, 1);
-    const startOffset = firstOfMonth.getDay();
+    const startOffset = (firstOfMonth.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     for (let i = 0; i < startOffset; i++) {
