@@ -9,6 +9,22 @@
     task:      { label: "Prep task",  emoji: "📝", cssVar: "--cat-task",      pastelVar: "--cat-task-pastel" },
     other:     { label: "Other",      emoji: "🎉", cssVar: "--cat-other",     pastelVar: "--cat-other-pastel" },
   };
+  // Distinct pastel color per event, cycling if there are more events than colors.
+  const EVENT_PALETTE = [
+    "#cfe3fb", // blue
+    "#fbdbe9", // pink
+    "#e1d7f7", // purple
+    "#d3f2df", // green
+    "#faf0c5", // yellow
+    "#fbe3d0", // peach
+    "#cdeee7", // teal
+    "#f0d7f5", // orchid
+    "#fbd4d4", // coral
+    "#d7dcf7", // indigo
+    "#dcf0d0", // light green
+    "#f7dde3", // rose
+    "#e7ded2", // tan
+  ];
   const CUSTOM_KEY = "lookForwardTo.customEvents";
   const DONE_KEY = "lookForwardTo.done";
   const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -47,13 +63,19 @@
     return [...seedEvents, ...customEvents];
   }
 
+  // Each top-level event gets its own pastel color, by its order among all events.
+  function eventColor(id) {
+    const idx = allTopLevelEvents().findIndex(ev => ev.id === id);
+    return EVENT_PALETTE[(idx < 0 ? 0 : idx) % EVENT_PALETTE.length];
+  }
+
   // Flatten every event and task into one list of dated items for the calendar / agenda.
   function allItems() {
     const items = [];
     for (const ev of allTopLevelEvents()) {
-      items.push({ id: ev.id, title: ev.title, date: ev.date, endDate: ev.endDate, category: ev.category, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom });
+      items.push({ id: ev.id, title: ev.title, date: ev.date, endDate: ev.endDate, category: ev.category, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id) });
       for (const t of (ev.tasks || [])) {
-        items.push({ id: t.id, title: t.title, date: t.date, category: "task", fun: false, isTask: true, parentTitle: ev.title, parentId: ev.id });
+        items.push({ id: t.id, title: t.title, date: t.date, category: "task", fun: false, isTask: true, parentTitle: ev.title, parentId: ev.id, color: cssVar(CATS.task.pastelVar) });
       }
     }
     return items;
@@ -92,7 +114,7 @@
       const meta = catMeta(ev.category);
       const card = document.createElement("div");
       card.className = "countdown-card";
-      card.style.setProperty("--cat-color", cssVar(meta.pastelVar));
+      card.style.setProperty("--cat-color", eventColor(ev.id));
 
       let bigNumber, bigLabel;
       const untilStart = daysBetween(t, start);
@@ -236,7 +258,7 @@
         const meta = catMeta(it.category);
         const box = document.createElement("div");
         box.className = "cal-item cal-item-fill";
-        box.style.setProperty("--item-color", cssVar(meta.pastelVar));
+        box.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
         box.title = it.title;
         box.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
         cell.appendChild(box);
@@ -249,7 +271,7 @@
           const meta = catMeta(it.category);
           const row = document.createElement("div");
           row.className = "cal-item cal-item-compact";
-          row.style.setProperty("--item-color", cssVar(meta.pastelVar));
+          row.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
           row.title = it.title;
           row.innerHTML = `<span class="cal-item-emoji">${meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
           list.appendChild(row);
