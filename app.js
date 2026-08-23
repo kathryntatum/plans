@@ -345,25 +345,41 @@
     wrap.innerHTML = "";
     const t = today();
     const months = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       const d = new Date(t.getFullYear(), t.getMonth() + i, 1);
-      months.push({ year: d.getFullYear(), month: d.getMonth(), count: 0 });
+      months.push({ year: d.getFullYear(), month: d.getMonth(), count: 0, funDays: 0 });
     }
+
+    const funEvents = allTopLevelEvents()
+      .filter(ev => ev.fun)
+      .map(ev => ({ start: parseDate(ev.date), end: ev.endDate ? parseDate(ev.endDate) : parseDate(ev.date) }));
+
     for (const ev of allTopLevelEvents()) {
       if (!ev.fun) continue;
       const d = parseDate(ev.date);
       const m = months.find(mo => mo.year === d.getFullYear() && mo.month === d.getMonth());
       if (m) m.count++;
     }
-    const max = Math.max(1, ...months.map(m => m.count));
+
+    for (const m of months) {
+      const daysInMonth = new Date(m.year, m.month + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cellDate = new Date(m.year, m.month, day);
+        if (funEvents.some(({ start, end }) => cellDate >= start && cellDate <= end)) m.funDays++;
+      }
+    }
+
+    const max = Math.max(1, ...months.map(m => m.funDays));
     for (const m of months) {
       const row = document.createElement("div");
       row.className = "monthly-row";
-      const pct = Math.round((m.count / max) * 100);
+      const pct = Math.round((m.funDays / max) * 100);
+      const eventLabel = m.count === 1 ? "event" : "events";
+      const dayLabel = m.funDays === 1 ? "day" : "days";
       row.innerHTML = `
         <span>${MONTH_NAMES[m.month]} ${m.year}</span>
         <span class="monthly-bar-track"><span class="monthly-bar-fill" style="width:${pct}%"></span></span>
-        <span class="monthly-n">${m.count}</span>
+        <span class="monthly-n">${m.count} ${eventLabel} · ${m.funDays} ${dayLabel}</span>
       `;
       wrap.appendChild(row);
     }

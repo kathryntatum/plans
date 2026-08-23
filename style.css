@@ -394,7 +394,7 @@ main {
 }
 .monthly-row {
   display: grid;
-  grid-template-columns: 110px 1fr 2rem;
+  grid-template-columns: 110px 1fr 9rem;
   align-items: center;
   gap: 0.6rem;
   font-size: 0.85rem;
