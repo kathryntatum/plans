@@ -3,6 +3,7 @@
   --page:            #f9f9f7;
   --surface-1:       #fcfcfb;
   --surface-2:       #ffffff;
+  --month-bg:        #e4e2da;
   --text-primary:    #0b0b0b;
   --text-secondary:  #52514e;
   --text-muted:      #898781;
@@ -31,6 +32,7 @@
     --page:            #0d0d0d;
     --surface-1:       #1a1a19;
     --surface-2:       #222221;
+    --month-bg:        #333230;
     --text-primary:    #ffffff;
     --text-secondary:  #c3c2b7;
     --text-muted:      #898781;
@@ -264,7 +266,7 @@ main {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1rem 1.1rem 1.1rem;
-  background: var(--surface-1);
+  background: var(--month-bg);
 }
 .mini-month-label {
   font-weight: 600;
