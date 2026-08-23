@@ -34,13 +34,12 @@
   function startOfDay(d) { const c = new Date(d); c.setHours(0,0,0,0); return c; }
   function today() { return startOfDay(new Date()); }
   function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
-  function weeksBreakdown(days) {
-    if (days < 7) return "";
+  function weeksAndDaysText(days) {
     const weeks = Math.floor(days / 7);
     const rest = days % 7;
-    let text = `${weeks} week${weeks === 1 ? "" : "s"}`;
-    if (rest > 0) text += `, ${rest} day${rest === 1 ? "" : "s"}`;
-    return ` (${text})`;
+    let text = `${weeks} week${weeks === 1 ? "" : "s"}`;
+    if (rest > 0) text += `, ${rest} day${rest === 1 ? "" : "s"}`;
+    return text;
   }
   function fmtDate(s) {
     return parseDate(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -124,7 +123,7 @@
       card.className = "countdown-card";
       card.style.setProperty("--cat-color", eventColor(ev.id));
 
-      let bigNumber, bigLabel;
+      let bigNumber, bigLabel, bigNumberClass = "cc-days";
       const untilStart = daysBetween(t, start);
       if (ev.endDate && t >= start && t <= end) {
         const dayNum = daysBetween(start, t) + 1;
@@ -134,9 +133,13 @@
       } else if (untilStart === 0) {
         bigNumber = "Today!";
         bigLabel = "";
+      } else if (untilStart >= 7) {
+        bigNumber = weeksAndDaysText(untilStart);
+        bigLabel = `to go · ${untilStart} days`;
+        bigNumberClass = "cc-days cc-days-phrase";
       } else {
         bigNumber = untilStart;
-        bigLabel = (untilStart === 1 ? "day to go" : "days to go") + weeksBreakdown(untilStart);
+        bigLabel = untilStart === 1 ? "day to go" : "days to go";
       }
 
       const dateLabel = ev.endDate ? `${fmtDate(ev.date)} – ${fmtDate(ev.endDate)}` : fmtDate(ev.date);
@@ -144,7 +147,7 @@
       card.innerHTML = `
         <div class="cc-cat">${ev.emoji || meta.emoji} ${meta.label}${ev.fun ? "" : " · chore"}</div>
         <div class="cc-title">${escapeHtml(ev.title)}</div>
-        <div class="cc-days">${bigNumber}</div>
+        <div class="${bigNumberClass}">${bigNumber}</div>
         <div class="cc-days-label">${bigLabel}</div>
         <div class="cc-date">${dateLabel}</div>
         ${ev.notes ? `<div class="cc-notes">${escapeHtml(ev.notes)}</div>` : ""}

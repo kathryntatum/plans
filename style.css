@@ -139,6 +139,10 @@ main {
   font-weight: 700;
   line-height: 1;
 }
+.countdown-card .cc-days-phrase {
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
 .countdown-card .cc-days-label {
   font-size: 0.8rem;
   color: var(--text-secondary);
