@@ -113,15 +113,19 @@
   // Dragging a day box to a new date stores an override keyed by occurrence id
   // (the event's own id for one-off events, "id::originalDate" for a recurring
   // instance) rather than mutating the event definition, since seed events come
-  // from a read-only JSON file.
-  function moveEventTo(occurrenceId, newDateStr) {
-    overrides[occurrenceId] = newDateStr;
+  // from a read-only JSON file. Multi-day events store both a new start and end
+  // (shifted by the same amount) so dragging preserves the trip's length.
+  function moveEventTo(occurrenceId, newDateStr, newEndDateStr) {
+    overrides[occurrenceId] = newEndDateStr ? { date: newDateStr, endDate: newEndDateStr } : newDateStr;
     saveOverrides(overrides);
     render();
   }
-  function effectiveDate(occurrenceId, naturalDate) {
+  // Resolves an occurrence's natural start/end against any stored override.
+  function resolveOccurrence(occurrenceId, naturalStart, naturalEnd) {
     const o = overrides[occurrenceId];
-    return o ? parseDate(o) : naturalDate;
+    if (!o) return { start: naturalStart, end: naturalEnd || naturalStart };
+    if (typeof o === "string") return { start: parseDate(o), end: naturalEnd ? parseDate(o) : parseDate(o) };
+    return { start: parseDate(o.date), end: o.endDate ? parseDate(o.endDate) : parseDate(o.date) };
   }
 
   // Each top-level event gets its own pastel color, by its order among all events.
@@ -143,13 +147,13 @@
       if (ev.recurrence) {
         for (const natural of recurrenceDatesInRange(ev.recurrence, rangeStart, rangeEnd)) {
           const occId = `${ev.id}::${isoDate(natural)}`;
-          const eff = effectiveDate(occId, natural);
-          items.push({ id: occId, baseId: ev.id, title: ev.title, date: isoDate(eff), category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id), draggable: true });
+          const { start } = resolveOccurrence(occId, natural, null);
+          items.push({ id: occId, baseId: ev.id, title: ev.title, date: isoDate(start), category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id), draggable: true });
         }
       } else {
         const occId = ev.id;
-        const eff = effectiveDate(occId, parseDate(ev.date));
-        items.push({ id: occId, baseId: ev.id, title: ev.title, date: isoDate(eff), endDate: ev.endDate, category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id), draggable: !ev.endDate });
+        const { start, end } = resolveOccurrence(occId, parseDate(ev.date), ev.endDate ? parseDate(ev.endDate) : null);
+        items.push({ id: occId, baseId: ev.id, title: ev.title, date: isoDate(start), endDate: ev.endDate ? isoDate(end) : undefined, category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id), draggable: true });
         for (const t of (ev.tasks || [])) {
           items.push({ id: t.id, title: t.title, date: t.date, category: "task", fun: false, isTask: true, parentTitle: ev.title, parentId: ev.id, color: cssVar(CATS.task.pastelVar), draggable: false });
         }
@@ -174,15 +178,13 @@
     const t = today();
     const upcoming = allTopLevelEvents()
       .map(ev => {
-        let start, end, occId;
+        let start, end;
         if (ev.recurrence) {
-          occId = `${ev.id}::${isoDate(nextRecurrenceDate(ev.recurrence, t))}`;
-          start = effectiveDate(occId, nextRecurrenceDate(ev.recurrence, t));
-          end = start;
+          const natural = nextRecurrenceDate(ev.recurrence, t);
+          const occId = `${ev.id}::${isoDate(natural)}`;
+          ({ start, end } = resolveOccurrence(occId, natural, null));
         } else {
-          occId = ev.id;
-          start = effectiveDate(occId, parseDate(ev.date));
-          end = ev.endDate ? parseDate(ev.endDate) : start;
+          ({ start, end } = resolveOccurrence(ev.id, parseDate(ev.date), ev.endDate ? parseDate(ev.endDate) : null));
         }
         return { ev, start, end };
       })
@@ -301,11 +303,14 @@
 
   // Drag a day box to a new date to reschedule it. Multi-day trips and prep
   // tasks aren't draggable (their id.draggable is false), everything else is.
-  function setupItemDrag(el, it) {
+  // cellDate is the specific day this box is rendered on (a multi-day event's
+  // box appears on several days) — it's the drag "handle" used to compute how
+  // far the whole event should shift when dropped elsewhere.
+  function setupItemDrag(el, it, cellDate) {
     if (!it.draggable) return;
     el.draggable = true;
     el.addEventListener("dragstart", (e) => {
-      e.dataTransfer.setData("text/plain", it.id);
+      e.dataTransfer.setData("text/plain", JSON.stringify({ id: it.id, sourceDate: isoDate(cellDate) }));
       e.dataTransfer.effectAllowed = "move";
       el.classList.add("dragging");
     });
@@ -363,7 +368,7 @@
         box.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
         box.title = it.draggable ? `${it.title} (drag to reschedule)` : it.title;
         box.innerHTML = `<span class="cal-item-emoji">${it.emoji || meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
-        setupItemDrag(box, it);
+        setupItemDrag(box, it, cellDate);
         cell.appendChild(box);
       } else if (dayItems.length > 1) {
         // Rare multi-event day: compact solid chips instead of full-box fills.
@@ -377,7 +382,7 @@
           row.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
           row.title = it.draggable ? `${it.title} (drag to reschedule)` : it.title;
           row.innerHTML = `<span class="cal-item-emoji">${it.emoji || meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
-          setupItemDrag(row, it);
+          setupItemDrag(row, it, cellDate);
           list.appendChild(row);
         }
         if (dayItems.length > shown.length) {
@@ -402,8 +407,23 @@
       cell.addEventListener("drop", (e) => {
         e.preventDefault();
         cell.classList.remove("drag-over");
-        const occId = e.dataTransfer.getData("text/plain");
-        if (occId) moveEventTo(occId, isoDate(cellDate));
+        const raw = e.dataTransfer.getData("text/plain");
+        if (!raw) return;
+        let payload;
+        try { payload = JSON.parse(raw); } catch (err) { return; }
+        const deltaDays = daysBetween(parseDate(payload.sourceDate), cellDate);
+        if (deltaDays === 0) return;
+        const dragged = items.find(x => x.id === payload.id);
+        if (!dragged) return;
+        const newStart = new Date(parseDate(dragged.date));
+        newStart.setDate(newStart.getDate() + deltaDays);
+        let newEndStr = null;
+        if (dragged.endDate) {
+          const newEnd = new Date(parseDate(dragged.endDate));
+          newEnd.setDate(newEnd.getDate() + deltaDays);
+          newEndStr = isoDate(newEnd);
+        }
+        moveEventTo(payload.id, isoDate(newStart), newEndStr);
       });
       grid.appendChild(cell);
     }
@@ -475,12 +495,11 @@
       if (!ev.fun) continue;
       if (ev.recurrence) {
         for (const natural of recurrenceDatesInRange(ev.recurrence, rangeStart, rangeEnd)) {
-          const eff = effectiveDate(`${ev.id}::${isoDate(natural)}`, natural);
-          funOccurrences.push({ start: eff, end: eff });
+          const { start, end } = resolveOccurrence(`${ev.id}::${isoDate(natural)}`, natural, null);
+          funOccurrences.push({ start, end });
         }
       } else {
-        const start = effectiveDate(ev.id, parseDate(ev.date));
-        const end = ev.endDate ? parseDate(ev.endDate) : start;
+        const { start, end } = resolveOccurrence(ev.id, parseDate(ev.date), ev.endDate ? parseDate(ev.endDate) : null);
         funOccurrences.push({ start, end });
       }
     }
