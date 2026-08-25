@@ -127,6 +127,16 @@
       "fun": true,
       "notes": "",
       "tasks": []
+    },
+    {
+      "id": "monthly-massage",
+      "title": "Monthly massage",
+      "category": "other",
+      "emoji": "💆",
+      "fun": true,
+      "notes": "",
+      "recurrence": { "weekday": 0, "n": 1 },
+      "tasks": []
     }
   ]
 }

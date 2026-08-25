@@ -27,6 +27,7 @@
   ];
   const CUSTOM_KEY = "lookForwardTo.customEvents";
   const DONE_KEY = "lookForwardTo.done";
+  const OVERRIDES_KEY = "lookForwardTo.dateOverrides";
   const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const DOW = ["Mo","Tu","We","Th","Fr","Sa","Su"];
 
@@ -44,6 +45,38 @@
   function fmtDate(s) {
     return parseDate(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   }
+  function fmtDateObj(d) {
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+  function isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  // The nth (1-based) occurrence of `weekday` (0=Sun..6=Sat) in a given month.
+  function nthWeekdayOfMonth(year, month, weekday, n) {
+    const first = new Date(year, month, 1);
+    const offset = (weekday - first.getDay() + 7) % 7;
+    return new Date(year, month, 1 + offset + (n - 1) * 7);
+  }
+  function recurrenceDatesInRange(recurrence, rangeStart, rangeEnd) {
+    const dates = [];
+    let cursor = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), 1);
+    const boundary = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), 1);
+    while (cursor <= boundary) {
+      const d = nthWeekdayOfMonth(cursor.getFullYear(), cursor.getMonth(), recurrence.weekday, recurrence.n);
+      if (d >= rangeStart && d <= rangeEnd) dates.push(d);
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    }
+    return dates;
+  }
+  function nextRecurrenceDate(recurrence, fromDate) {
+    let cursor = new Date(fromDate.getFullYear(), fromDate.getMonth(), 1);
+    for (let i = 0; i < 24; i++) {
+      const d = nthWeekdayOfMonth(cursor.getFullYear(), cursor.getMonth(), recurrence.weekday, recurrence.n);
+      if (d >= fromDate) return d;
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    }
+    return fromDate;
+  }
   function catMeta(cat) { return CATS[cat] || CATS.other; }
   function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
@@ -59,15 +92,36 @@
   }
   function saveDone(map) { localStorage.setItem(DONE_KEY, JSON.stringify(map)); }
 
+  function loadOverrides() {
+    try { return JSON.parse(localStorage.getItem(OVERRIDES_KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveOverrides(map) { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(map)); }
+
   let seedEvents = [];
   let customEvents = loadCustom();
   let doneMap = loadDone();
+  let overrides = loadOverrides();
   let calMonth = today().getMonth();
   let calYear = today().getFullYear();
   let selectedDay = null;
 
   function allTopLevelEvents() {
     return [...seedEvents, ...customEvents];
+  }
+
+  // Dragging a day box to a new date stores an override keyed by occurrence id
+  // (the event's own id for one-off events, "id::originalDate" for a recurring
+  // instance) rather than mutating the event definition, since seed events come
+  // from a read-only JSON file.
+  function moveEventTo(occurrenceId, newDateStr) {
+    overrides[occurrenceId] = newDateStr;
+    saveOverrides(overrides);
+    render();
+  }
+  function effectiveDate(occurrenceId, naturalDate) {
+    const o = overrides[occurrenceId];
+    return o ? parseDate(o) : naturalDate;
   }
 
   // Each top-level event gets its own pastel color, by its order among all events.
@@ -77,12 +131,28 @@
   }
 
   // Flatten every event and task into one list of dated items for the calendar / agenda.
+  // Recurring events are expanded into individual dated instances within a window
+  // around the currently-viewed months (padded by a month on each side so the
+  // agenda for a visible day always has what it needs).
   function allItems() {
     const items = [];
+    const rangeStart = new Date(calYear, calMonth - 1, 1);
+    const rangeEnd = new Date(calYear, calMonth + CAL_MONTHS_SHOWN + 1, 0);
+
     for (const ev of allTopLevelEvents()) {
-      items.push({ id: ev.id, title: ev.title, date: ev.date, endDate: ev.endDate, category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id) });
-      for (const t of (ev.tasks || [])) {
-        items.push({ id: t.id, title: t.title, date: t.date, category: "task", fun: false, isTask: true, parentTitle: ev.title, parentId: ev.id, color: cssVar(CATS.task.pastelVar) });
+      if (ev.recurrence) {
+        for (const natural of recurrenceDatesInRange(ev.recurrence, rangeStart, rangeEnd)) {
+          const occId = `${ev.id}::${isoDate(natural)}`;
+          const eff = effectiveDate(occId, natural);
+          items.push({ id: occId, baseId: ev.id, title: ev.title, date: isoDate(eff), category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id), draggable: true });
+        }
+      } else {
+        const occId = ev.id;
+        const eff = effectiveDate(occId, parseDate(ev.date));
+        items.push({ id: occId, baseId: ev.id, title: ev.title, date: isoDate(eff), endDate: ev.endDate, category: ev.category, emoji: ev.emoji, fun: ev.fun, notes: ev.notes, isTask: false, custom: !!ev.custom, color: eventColor(ev.id), draggable: !ev.endDate });
+        for (const t of (ev.tasks || [])) {
+          items.push({ id: t.id, title: t.title, date: t.date, category: "task", fun: false, isTask: true, parentTitle: ev.title, parentId: ev.id, color: cssVar(CATS.task.pastelVar), draggable: false });
+        }
       }
     }
     return items;
@@ -104,8 +174,16 @@
     const t = today();
     const upcoming = allTopLevelEvents()
       .map(ev => {
-        const start = parseDate(ev.date);
-        const end = ev.endDate ? parseDate(ev.endDate) : start;
+        let start, end, occId;
+        if (ev.recurrence) {
+          occId = `${ev.id}::${isoDate(nextRecurrenceDate(ev.recurrence, t))}`;
+          start = effectiveDate(occId, nextRecurrenceDate(ev.recurrence, t));
+          end = start;
+        } else {
+          occId = ev.id;
+          start = effectiveDate(occId, parseDate(ev.date));
+          end = ev.endDate ? parseDate(ev.endDate) : start;
+        }
         return { ev, start, end };
       })
       .filter(({ end }) => end >= t)
@@ -142,7 +220,7 @@
         bigLabel = untilStart === 1 ? "day to go" : "days to go";
       }
 
-      const dateLabel = ev.endDate ? `${fmtDate(ev.date)} – ${fmtDate(ev.endDate)}` : fmtDate(ev.date);
+      const dateLabel = ev.endDate ? `${fmtDateObj(start)} – ${fmtDateObj(end)}` : fmtDateObj(start);
 
       card.innerHTML = `
         <div class="cc-cat">${ev.emoji || meta.emoji} ${meta.label}${ev.fun ? "" : " · chore"}</div>
@@ -221,6 +299,19 @@
   const CAL_MONTHS_SHOWN = 4;
   const CAL_MAX_ITEMS_PER_DAY = 4;
 
+  // Drag a day box to a new date to reschedule it. Multi-day trips and prep
+  // tasks aren't draggable (their id.draggable is false), everything else is.
+  function setupItemDrag(el, it) {
+    if (!it.draggable) return;
+    el.draggable = true;
+    el.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", it.id);
+      e.dataTransfer.effectAllowed = "move";
+      el.classList.add("dragging");
+    });
+    el.addEventListener("dragend", () => el.classList.remove("dragging"));
+  }
+
   function renderMiniMonth(container, year, month, items, t) {
     const monthBox = document.createElement("div");
     monthBox.className = "mini-month";
@@ -268,10 +359,11 @@
         const it = dayItems[0];
         const meta = catMeta(it.category);
         const box = document.createElement("div");
-        box.className = "cal-item cal-item-fill";
+        box.className = "cal-item cal-item-fill" + (it.draggable ? " cal-item-draggable" : "");
         box.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
-        box.title = it.title;
+        box.title = it.draggable ? `${it.title} (drag to reschedule)` : it.title;
         box.innerHTML = `<span class="cal-item-emoji">${it.emoji || meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
+        setupItemDrag(box, it);
         cell.appendChild(box);
       } else if (dayItems.length > 1) {
         // Rare multi-event day: compact solid chips instead of full-box fills.
@@ -281,10 +373,11 @@
         for (const it of shown) {
           const meta = catMeta(it.category);
           const row = document.createElement("div");
-          row.className = "cal-item cal-item-compact";
+          row.className = "cal-item cal-item-compact" + (it.draggable ? " cal-item-draggable" : "");
           row.style.setProperty("--item-color", it.color || cssVar(meta.pastelVar));
-          row.title = it.title;
+          row.title = it.draggable ? `${it.title} (drag to reschedule)` : it.title;
           row.innerHTML = `<span class="cal-item-emoji">${it.emoji || meta.emoji}</span><span class="cal-item-text">${escapeHtml(it.title)}</span>`;
+          setupItemDrag(row, it);
           list.appendChild(row);
         }
         if (dayItems.length > shown.length) {
@@ -299,6 +392,18 @@
       cell.addEventListener("click", () => {
         selectedDay = new Date(year, month, day);
         renderAgenda();
+      });
+      cell.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        cell.classList.add("drag-over");
+      });
+      cell.addEventListener("dragleave", () => cell.classList.remove("drag-over"));
+      cell.addEventListener("drop", (e) => {
+        e.preventDefault();
+        cell.classList.remove("drag-over");
+        const occId = e.dataTransfer.getData("text/plain");
+        if (occId) moveEventTo(occId, isoDate(cellDate));
       });
       grid.appendChild(cell);
     }
@@ -361,14 +466,27 @@
       months.push({ year: d.getFullYear(), month: d.getMonth(), count: 0, funDays: 0 });
     }
 
-    const funEvents = allTopLevelEvents()
-      .filter(ev => ev.fun)
-      .map(ev => ({ start: parseDate(ev.date), end: ev.endDate ? parseDate(ev.endDate) : parseDate(ev.date) }));
+    const rangeStart = new Date(t.getFullYear(), t.getMonth(), 1);
+    const lastMonth = months[months.length - 1];
+    const rangeEnd = new Date(lastMonth.year, lastMonth.month + 1, 0);
 
+    const funOccurrences = [];
     for (const ev of allTopLevelEvents()) {
       if (!ev.fun) continue;
-      const d = parseDate(ev.date);
-      const m = months.find(mo => mo.year === d.getFullYear() && mo.month === d.getMonth());
+      if (ev.recurrence) {
+        for (const natural of recurrenceDatesInRange(ev.recurrence, rangeStart, rangeEnd)) {
+          const eff = effectiveDate(`${ev.id}::${isoDate(natural)}`, natural);
+          funOccurrences.push({ start: eff, end: eff });
+        }
+      } else {
+        const start = effectiveDate(ev.id, parseDate(ev.date));
+        const end = ev.endDate ? parseDate(ev.endDate) : start;
+        funOccurrences.push({ start, end });
+      }
+    }
+
+    for (const { start } of funOccurrences) {
+      const m = months.find(mo => mo.year === start.getFullYear() && mo.month === start.getMonth());
       if (m) m.count++;
     }
 
@@ -376,7 +494,7 @@
       const daysInMonth = new Date(m.year, m.month + 1, 0).getDate();
       for (let day = 1; day <= daysInMonth; day++) {
         const cellDate = new Date(m.year, m.month, day);
-        if (funEvents.some(({ start, end }) => cellDate >= start && cellDate <= end)) m.funDays++;
+        if (funOccurrences.some(({ start, end }) => cellDate >= start && cellDate <= end)) m.funDays++;
       }
     }
 
