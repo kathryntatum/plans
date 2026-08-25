@@ -357,6 +357,7 @@
       const cell = document.createElement("div");
       cell.className = "cal-day";
       if (daysBetween(t, cellDate) === 0) cell.classList.add("today");
+      if (cellDate < t) cell.classList.add("past");
       cell.innerHTML = `<span class="cal-daynum">${day}</span>`;
 
       if (dayItems.length === 1) {
